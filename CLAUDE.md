@@ -98,12 +98,15 @@ public-private-eval/
   main.py                # CLI entrypoint, still usable standalone: python main.py <company.yaml>
   requirements.txt
   render.yaml            # Render Blueprint (web service definition)
+  runtime.txt            # pins the Python version Render builds with
 ```
 
 ### 9. Deployment — Render.com
 - Single Web Service, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-- `render.yaml` blueprint checked into the repo so the service is reproducible from a fresh Render account (`env: python`, build command `pip install -r requirements.txt`).
+- `render.yaml` blueprint checked into the repo so the service is reproducible from a fresh Render account (`env: python`, build command `pip install -r requirements.txt`) — deploy via Render's **New → Blueprint** flow, point it at the GitHub repo, it picks up `render.yaml` automatically.
+- `runtime.txt` (`python-3.12.10`) pins Render's build to the same Python version used locally.
 - No Node/build step — CDN-hosted htmx + CSS means static assets need no bundling.
+- Free-tier caveats worth knowing going in: the service spins down when idle (cold start on the next request), and disk is ephemeral — `data/cache/` and any company YAML created *through the web UI* (not committed to the repo) are wiped on redeploy/restart.
 
 ### 10. Build order (MVP → v2)
 1. Fetch + cache public comps (including quarterly revenue history), compute derived metrics, dump a comp table (CLI only) — verify the numbers look right before anything touches a browser.
