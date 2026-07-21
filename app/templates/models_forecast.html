@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — Forward P&L{% endblock %}
+{% block content %}
+<h2>Forward P&amp;L</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted"><strong>Not a full three-statement model.</strong> There's no balance sheet, capex schedule, or debt schedule in this tool's private-company data — modeling one would mean fabricating figures the company never supplied. This is a simplified Revenue → Gross Profit → FCF projection, reusing the same revenue path as the DCF model.</p>
+
+<form method="get">
+  <label>Projection years <input type="number" name="years" value="{{ years }}" min="1" max="10"></label>
+  <button type="submit" class="outline">Recalculate</button>
+</form>
+
+{% if result.missing %}
+<p class="missing">Missing: {{ result.missing|join(', ') }}</p>
+{% else %}
+<table class="sheet" style="margin-top:1rem">
+  <thead><tr><th>Year</th><th>Revenue</th><th>Gross Profit</th><th>FCF margin</th><th>FCF</th></tr></thead>
+  <tbody>
+  {% for row in result.rows %}
+    <tr>
+      <td>{{ row.year }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.revenue) }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.gross_profit) }}</td>
+      <td class="num">{{ '%.0f'|format(row.fcf_margin*100) }}%</td>
+      <td class="num">${{ '{:,.0f}'.format(row.fcf) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h3 style="margin-top:1.5rem">Public comp snapshot (Income Statement figures on hand)</h3>
+<p class="muted">Full 3-statement data exists for these via <code>yfinance</code> (.financials/.balance_sheet/.cashflow) — this is just what's already fetched for comps.</p>
+<table class="sheet">
+  <thead><tr><th>Ticker</th><th>Revenue (TTM)</th><th>Gross Profit</th><th>Operating Income</th><th>FCF</th><th>Cash</th><th>Debt</th></tr></thead>
+  <tbody>
+  {% for c in comp_snapshots %}
+    <tr>
+      <td>{{ c.ticker }}</td>
+      <td class="num">{{ '${:,.0f}'.format(c.revenue_ttm) if c.revenue_ttm else '—' }}</td>
+      <td class="num">{{ '${:,.0f}'.format(c.gross_profit) if c.gross_profit else '—' }}</td>
+      <td class="num">{{ '${:,.0f}'.format(c.operating_income) if c.operating_income else '—' }}</td>
+      <td class="num">{{ '${:,.0f}'.format(c.free_cashflow) if c.free_cashflow else '—' }}</td>
+      <td class="num">{{ '${:,.0f}'.format(c.cash) if c.cash else '—' }}</td>
+      <td class="num">{{ '${:,.0f}'.format(c.debt) if c.debt else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

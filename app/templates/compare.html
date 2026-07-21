@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Compare — public-private-eval{% endblock %}
+{% block content %}
+<h2>Compare</h2>
+<p class="muted">Mix private companies and public tickers. Quarterly revenue only exists for public tickers (real <code>yfinance</code> data, ~5 quarters) — private companies here are a single current snapshot, not tracked over time (see CLAUDE.md).</p>
+
+<form method="get">
+  <fieldset>
+    <legend>Private companies</legend>
+    {% for slug, c in all_companies %}
+      <label><input type="checkbox" name="companies" value="{{ slug }}" {% if slug in selected_companies %}checked{% endif %}> {{ c.name or slug }}</label>
+    {% endfor %}
+  </fieldset>
+  <label>Public tickers (comma-separated) <input type="text" name="tickers" value="{{ tickers }}" placeholder="e.g. DDOG, CRWD, ZS"></label>
+  <button type="submit">Compare</button>
+</form>
+
+{% if rows %}
+<h3 style="margin-top:1.5rem">Snapshot comparison</h3>
+<div style="overflow-x:auto">
+<table class="sheet">
+  <thead>
+    <tr><th>Metric</th>{% for r in rows %}<th>{{ r.label }}</th>{% endfor %}</tr>
+  </thead>
+  <tbody>
+    <tr><th>Type</th>{% for r in rows %}<td>{{ 'Private' if r.kind == 'private' else 'Public' }}</td>{% endfor %}</tr>
+    <tr><th>Revenue / ARR</th>{% for r in rows %}<td class="num">{{ '${:,.0f}'.format(r.revenue) if r.revenue is not none else '—' }}</td>{% endfor %}</tr>
+    <tr><th>YoY Growth</th>{% for r in rows %}<td class="num">{{ '%.0f%%'|format(r.growth*100) if r.growth is not none else '—' }}</td>{% endfor %}</tr>
+    <tr><th>Gross Margin</th>{% for r in rows %}<td class="num">{{ '%.0f%%'|format(r.gross_margin*100) if r.gross_margin is not none else '—' }}</td>{% endfor %}</tr>
+    <tr><th>FCF Margin</th>{% for r in rows %}<td class="num">{{ '%.0f%%'|format(r.fcf_margin*100) if r.fcf_margin is not none else '—' }}</td>{% endfor %}</tr>
+    <tr><th>EV/Revenue (public) or implied (private)</th>{% for r in rows %}<td class="num">{{ '%.1fx'|format(r.multiple) if r.multiple is not none else '—' }}</td>{% endfor %}</tr>
+    <tr><th>Rule of 40</th>{% for r in rows %}<td class="num">{{ '%.0f'|format(r.rule_of_40) if r.rule_of_40 is not none else '—' }}</td>{% endfor %}</tr>
+    <tr><th>NRR (private only)</th>{% for r in rows %}<td class="num">{{ '%.0f%%'|format(r.nrr*100) if r.nrr is not none else '—' }}</td>{% endfor %}</tr>
+    <tr><th>GRR (private only)</th>{% for r in rows %}<td class="num">{{ '%.0f%%'|format(r.grr*100) if r.grr is not none else '—' }}</td>{% endfor %}</tr>
+    <tr class="total">
+      <th>Market cap (public) / Implied valuation (private)</th>
+      {% for r in rows %}
+        <td class="num">
+          {%- if r.kind == 'public' and r.market_cap %}${{ '{:,.0f}'.format(r.market_cap) }}
+          {%- elif r.kind == 'private' and r.valuation_range %}${{ '{:,.0f}'.format(r.valuation_range[0]) }}–${{ '{:,.0f}'.format(r.valuation_range[1]) }}
+          {%- elif r.kind == 'private' and r.last_round_valuation %}${{ '{:,.0f}'.format(r.last_round_valuation) }} (last round)
+          {%- else %}—{% endif -%}
+        </td>
+      {% endfor %}
+    </tr>
+  </tbody>
+</table>
+</div>
+
+{% if quarterly.rows %}
+<h3 style="margin-top:1.5rem">Quarterly revenue (public tickers only)</h3>
+{% if quarterly.approximate %}<p class="muted">⚠ Selected tickers don't share a fiscal calendar — rows are bucketed by the calendar quarter each reporting period ends in, so boundaries are approximate, not exact-period matches.</p>{% endif %}
+<div style="overflow-x:auto">
+<table class="sheet">
+  <thead><tr><th>Quarter</th>{% for t in quarterly.tickers %}<th>{{ t }}</th>{% endfor %}<th>Total</th></tr></thead>
+  <tbody>
+  {% for row in quarterly.rows %}
+    <tr>
+      <th>{{ row.date }}</th>
+      {% for t in quarterly.tickers %}<td class="num">{{ '${:,.0f}'.format(row.by_ticker[t]) if row.by_ticker[t] is not none else '—' }}</td>{% endfor %}
+      <td class="num"><strong>${{ '{:,.0f}'.format(row.total) }}</strong></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% elif rows|selectattr('kind', 'equalto', 'public')|list %}
+<p class="muted">No overlapping quarterly data for the selected tickers.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/cache/*
+!data/cache/.gitkeep
+
+# Auto-added by gitpush.py
+credentials.json
+.env
+*.pyo
+secrets.json
+service_account.json
+token.json

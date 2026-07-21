@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — CAC Efficiency{% endblock %}
+{% block content %}
+<h2>CAC Efficiency & Payback</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted">New-customer count is approximated as new_logo_arr ÷ avg_acv — not a company-reported headcount.</p>
+
+{% if result.missing %}
+<p class="missing">Missing: {{ result.missing|join(', ') }} — add these fields to this company's YAML.</p>
+{% else %}
+<table class="sheet">
+  <tr><th>Estimated new customers (12mo)</th><td class="num">{{ '{:,.0f}'.format(result.new_customers_est) }}</td></tr>
+  <tr><th>CAC</th><td class="num"><strong>${{ '{:,.0f}'.format(result.cac) }}</strong></td></tr>
+  <tr><th>LTV</th><td class="num"><strong>${{ '{:,.0f}'.format(result.ltv) }}</strong></td></tr>
+  <tr><th>LTV : CAC</th><td class="num"><strong>{{ '%.1f'|format(result.ltv_cac_ratio) }}x</strong></td></tr>
+  <tr><th>CAC Payback</th><td class="num"><strong>{{ '%.1f'|format(result.payback_months) }} months</strong></td></tr>
+  <tr><th>Magic Number (annualized)</th><td class="num"><strong>{{ '%.2f'|format(result.magic_number) }}</strong></td></tr>
+</table>
+{% if note %}<p class="muted">{{ note }}</p>{% endif %}
+{% endif %}
+{% endblock %}

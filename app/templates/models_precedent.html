@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — Precedent Transactions{% endblock %}
+{% block content %}
+<h2>Precedent Transactions</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted">No free, reliable API exists for historical M&amp;A deal terms — this reads from a manually-maintained file (<code>comps/precedent_deals.yaml</code>), not a live data source.</p>
+
+{% if result.missing %}
+<p class="missing">{{ result.missing|join('; ') }}</p>
+{% else %}
+<table class="sheet">
+  <thead><tr><th>Target</th><th>Acquirer</th><th>Date</th><th>EV/Revenue</th></tr></thead>
+  <tbody>
+  {% for d in result.deals %}
+    <tr>
+      <td>{{ d.target }}</td>
+      <td>{{ d.acquirer }}</td>
+      <td>{{ d.date }}</td>
+      <td class="num">{{ '%.1f'|format(d.multiple) }}x</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<table class="sheet" style="margin-top:1rem">
+  <tr><th>Deals (n)</th><td class="num">{{ result.n }}</td></tr>
+  <tr><th>Average multiple</th><td class="num">{{ '%.1f'|format(result.avg_multiple) }}x</td></tr>
+  <tr><th>Median multiple</th><td class="num">{{ '%.1f'|format(result.median_multiple) }}x</td></tr>
+  <tr class="total"><th>Implied valuation (median × ARR)</th><td class="num">{{ '${:,.0f}'.format(result.implied_valuation) if result.implied_valuation else '—' }}</td></tr>
+</table>
+{% endif %}
+{% endblock %}

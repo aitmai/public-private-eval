@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — TAM{% endblock %}
+{% block content %}
+<h2>TAM (bottom-up)</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted">Top-down TAM (industry-report sizing) has no free public data source, so it stays whatever the company YAML's <code>tam:</code> field says. This adds the bottom-up half: target customers × average contract value.</p>
+
+{% if result.missing %}
+<p class="missing">Missing: {{ result.missing|join(', ') }} — add these fields to this company's YAML.</p>
+{% else %}
+<table class="sheet">
+  <tr><th>Target customer count</th><td class="num">{{ '{:,.0f}'.format(company.target_customer_count) }}</td></tr>
+  <tr><th>Average ACV</th><td class="num">${{ '{:,.0f}'.format(company.avg_acv) }}</td></tr>
+  <tr class="total"><th>Bottom-up TAM</th><td class="num">${{ '{:,.0f}'.format(result.bottom_up_tam) }}</td></tr>
+  <tr><th>Top-down TAM (company-supplied)</th><td class="num">{{ '${:,.0f}'.format(result.top_down_tam) if result.top_down_tam else '—' }}</td></tr>
+  {% if result.ratio_bottom_to_top %}<tr><th>Bottom-up as % of top-down</th><td class="num">{{ '%.0f'|format(result.ratio_bottom_to_top*100) }}%</td></tr>{% endif %}
+  {% if result.current_penetration %}<tr><th>Current penetration (ARR / bottom-up TAM)</th><td class="num">{{ '%.2f'|format(result.current_penetration*100) }}%</td></tr>{% endif %}
+</table>
+{% if result.ratio_bottom_to_top and (result.ratio_bottom_to_top < 0.3 or result.ratio_bottom_to_top > 3) %}
+<p class="warning">⚠ Bottom-up and top-down TAM differ by more than 3x — worth reconciling which market definition each figure actually uses before citing either one.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

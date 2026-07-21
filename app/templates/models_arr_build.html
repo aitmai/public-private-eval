@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — ARR Build{% endblock %}
+{% block content %}
+<h2>ARR Build</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+
+{% if bridge.missing %}
+<p class="missing">Missing: {{ bridge.missing|join(', ') }} — add an <code>arr_bridge:</code> section to this company's YAML.</p>
+{% else %}
+<h3>Trailing 12 months</h3>
+<table class="sheet">
+{% for label, delta, running in bridge.rows %}
+  <tr{% if loop.last %} class="total"{% endif %}>
+    <th>{{ label }}</th>
+    <td class="num">{{ '${:,.0f}'.format(delta) if not loop.first else '' }}</td>
+    <td class="num">${{ '{:,.0f}'.format(running) }}</td>
+  </tr>
+{% endfor %}
+</table>
+
+<h3 style="margin-top:1.5rem">Forward projection</h3>
+<form method="get">
+  <div class="grid">
+    <label>Periods (years) <input type="number" name="periods" value="{{ periods }}" min="1" max="10"></label>
+    <label>Component decay per year <input type="number" step="0.05" name="decay" value="{{ decay }}"></label>
+  </div>
+  <button type="submit" class="outline">Recalculate</button>
+</form>
+<p class="muted">Holds each component's % of starting ARR constant (optionally decaying) — an explicit projection assumption, not a company forecast.</p>
+
+{% if projection %}
+<table class="sheet">
+  <thead><tr><th>Year</th><th>Starting ARR</th><th>+ New Logo</th><th>+ Expansion</th><th>− Contraction</th><th>− Churn</th><th>Ending ARR</th></tr></thead>
+  <tbody>
+  {% for row in projection %}
+    <tr>
+      <td>{{ row.period }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.starting_arr) }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.new_logo_arr) }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.expansion_arr) }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.contraction_arr) }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.churn_arr) }}</td>
+      <td class="num"><strong>${{ '{:,.0f}'.format(row.ending_arr) }}</strong></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+# Precedent M&A transactions in enterprise software / cybersecurity / cloud.
+#
+# Deliberately empty. There is no free, reliable API for historical M&A deal
+# terms (unlike public-company financials via yfinance) -- PitchBook/Capital IQ
+# are paid, and inventing figures from memory would violate this project's
+# no-fabrication rule (see CLAUDE.md Conventions). Populate this by hand from
+# disclosed deal terms: press releases, SEC 8-Ks, merger proxies (DEFM14A).
+#
+# Schema (one entry per deal):
+# - target: <company name>
+#   acquirer: <company name>
+#   date: "YYYY-MM-DD"
+#   deal_ev: <disclosed enterprise value, USD>
+#   target_revenue_at_deal: <target's revenue at time of deal, USD -- from the
+#     press release or proxy, not a guess>
+#   sector: <tag matching comps/*.yaml sector conventions, for filtering>
+#
+# Example (uncomment and replace with a real, sourced deal before use):
+# - target: Example Target Inc
+#   acquirer: Example Acquirer Corp
+#   date: "2024-01-15"
+#   deal_ev: 1000000000
+#   target_revenue_at_deal: 100000000
+#   sector: cybersecurity

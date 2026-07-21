@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — Cohort Retention{% endblock %}
+{% block content %}
+<h2>Cohort Retention (NRR/GRR)</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted">Blended NRR/GRR from the trailing-12mo ARR bridge — not per-cohort data (no billing-system access), the same level of detail public SaaS companies voluntarily disclose in investor materials.</p>
+
+{% if result.missing %}
+<p class="missing">Missing: {{ result.missing|join(', ') }} — add an <code>arr_bridge:</code> section to this company's YAML.</p>
+{% else %}
+<table class="sheet">
+  <tr><th>Starting ARR</th><td class="num">${{ '{:,.0f}'.format(result.starting_arr) }}</td></tr>
+  <tr><th>+ New Logo ARR (excluded from NRR/GRR)</th><td class="num">${{ '{:,.0f}'.format(result.new_logo_arr) }}</td></tr>
+  <tr><th>+ Expansion ARR</th><td class="num">${{ '{:,.0f}'.format(result.expansion_arr) }}</td></tr>
+  <tr><th>− Contraction ARR</th><td class="num">${{ '{:,.0f}'.format(result.contraction_arr) }}</td></tr>
+  <tr><th>− Churn ARR</th><td class="num">${{ '{:,.0f}'.format(result.churn_arr) }}</td></tr>
+  <tr class="total"><th>Ending ARR (reconciled)</th><td class="num">${{ '{:,.0f}'.format(result.ending_arr) }}</td></tr>
+</table>
+
+<table class="sheet" style="margin-top:1rem">
+  <tr><th>Net Revenue Retention (NRR)</th><td class="num"><strong>{{ '%.1f'|format(result.nrr*100) }}%</strong></td></tr>
+  <tr><th>Gross Revenue Retention (GRR)</th><td class="num"><strong>{{ '%.1f'|format(result.grr*100) }}%</strong></td></tr>
+</table>
+{% if note %}<p class="muted">{{ note }}</p>{% endif %}
+{% if result.ending_arr and company.arr and (result.ending_arr - company.arr)|abs > company.arr * 0.02 %}
+<p class="warning">⚠ ending ARR from the bridge (${{ '{:,.0f}'.format(result.ending_arr) }}) doesn't reconcile with the stated current ARR (${{ '{:,.0f}'.format(company.arr) }}) — double-check the bridge inputs.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

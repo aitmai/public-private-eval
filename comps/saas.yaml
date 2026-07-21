@@ -1,0 +1,32 @@
+# Peer universe: enterprise software / SaaS / cloud / AI / cybersecurity.
+# sector and business_model tags drive src/match.py's suggestion ranking.
+- ticker: DDOG
+  sector: observability
+  business_model: usage-based
+- ticker: CRWD
+  sector: cybersecurity
+  business_model: subscription
+- ticker: ZS
+  sector: cybersecurity
+  business_model: subscription
+- ticker: NET
+  sector: cloud-infrastructure
+  business_model: usage-based
+- ticker: SNOW
+  sector: data-platform
+  business_model: usage-based
+- ticker: MDB
+  sector: data-platform
+  business_model: usage-based
+- ticker: HUBS
+  sector: vertical-saas
+  business_model: subscription
+- ticker: TEAM
+  sector: collaboration-saas
+  business_model: subscription
+- ticker: NOW
+  sector: enterprise-software
+  business_model: subscription
+- ticker: PLTR
+  sector: ai-platform
+  business_model: subscription

@@ -1,0 +1,20 @@
+<table>
+  <thead><tr><th>Ticker</th><th>Score</th><th>Why</th><th></th></tr></thead>
+  <tbody>
+  {% for r in suggestions %}
+    <tr>
+      <td>{{ r.ticker }}</td>
+      <td>{{ '%.2f'|format(r.score) }}</td>
+      <td class="muted">{{ r.reasons|join('; ') }}</td>
+      <td>
+        <form method="post" action="/companies/{{ name }}/comps/add" style="margin:0">
+          <input type="hidden" name="ticker" value="{{ r.ticker }}">
+          <button type="submit" class="outline">Add</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4">No candidates found — set a sector on this company first.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — Sales Funnel{% endblock %}
+{% block content %}
+<h2>Sales Pipeline & Funnel</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted">Pure private/internal data — no public analog exists for pipeline conversion, even for a public company. Cross-checks funnel-implied new ARR against the stated ARR bridge, rather than forecasting from scratch.</p>
+
+{% if result.missing %}
+<p class="missing">Missing: {{ result.missing|join(', ') }} — add a <code>funnel:</code> section to this company's YAML.</p>
+{% else %}
+<table class="sheet">
+  <thead><tr><th>Stage</th><th>Count</th><th>Conversion from prior stage</th></tr></thead>
+  <tbody>
+  {% for s in result.stages %}
+    <tr>
+      <th>{{ s.stage }}</th>
+      <td class="num">{{ '{:,.0f}'.format(s.count) }}</td>
+      <td class="num">{{ '%.0f%%'|format(s.conversion_from_prior*100) if s.conversion_from_prior is not none else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<table class="sheet" style="margin-top:1rem">
+  <tr><th>Overall conversion (Lead → Closed-Won)</th><td class="num">{{ '%.2f%%'|format(result.overall_conversion*100) if result.overall_conversion is not none else '—' }}</td></tr>
+  <tr><th>Implied new ARR (Closed-Won × avg ACV)</th><td class="num">{{ '${:,.0f}'.format(result.implied_new_arr) if result.implied_new_arr is not none else '—' }}</td></tr>
+  <tr><th>Stated new-logo ARR (from ARR bridge)</th><td class="num">{{ '${:,.0f}'.format(result.stated_new_logo_arr) if result.stated_new_logo_arr is not none else '—' }}</td></tr>
+</table>
+{% if result.implied_new_arr and result.stated_new_logo_arr and (result.implied_new_arr - result.stated_new_logo_arr)|abs > result.stated_new_logo_arr * 0.15 %}
+<p class="warning">⚠ Funnel-implied new ARR and the stated ARR bridge's new-logo figure differ by more than 15% — worth reconciling (different average deal size, timing lag, or one of the two inputs is stale).</p>
+{% endif %}
+{% endif %}
+{% endblock %}

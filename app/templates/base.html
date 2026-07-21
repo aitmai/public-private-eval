@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}public-private-eval{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    body { max-width: 960px; margin: 0 auto; }
+    .warning { color: #b45309; }
+    .muted { color: var(--pico-muted-color, #666); font-size: 0.9em; }
+    img { border: 1px solid var(--pico-muted-border-color, #ddd); border-radius: 6px; }
+    table td, table th { vertical-align: top; }
+    .missing { color: var(--pico-del-color, #b91c1c); }
+    .implausible { color: #b45309; font-weight: bold; }
+    table.sheet { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92em; }
+    table.sheet th, table.sheet td { border: 1px solid var(--pico-muted-border-color, #ddd); padding: 0.35rem 0.6rem; }
+    table.sheet th { background: var(--pico-code-background-color, #f3f4f6); text-align: left; }
+    table.sheet td.num { text-align: right; }
+    table.sheet tr.total td, table.sheet tr.total th { font-weight: bold; border-top: 2px solid var(--pico-muted-border-color, #999); }
+    .model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+    .model-card { border: 1px solid var(--pico-muted-border-color, #ddd); border-radius: 6px; padding: 0.75rem 1rem; }
+    .model-card h4 { margin: 0 0 0.25rem 0; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <nav>
+      <ul><li><a href="/"><strong>public-private-eval</strong></a></li></ul>
+      <ul><li><a href="/public-companies">S&amp;P 500</a></li></ul>
+      <ul><li><a href="/compare">Compare</a></li></ul>
+    </nav>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

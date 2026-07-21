@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — public-private-eval{% endblock %}
+{% block content %}
+<h2>{{ company.name }}</h2>
+<p>
+  <a href="/companies/{{ name }}/memo" role="button" class="outline">View memo</a>
+  <a href="/companies/{{ name }}/models" role="button" class="outline">Models (IRR/MOIC, DCF, NRR/GRR, CAC/LTV, TAM, funnel…)</a>
+</p>
+
+<section>
+  <h3>Metrics</h3>
+  <form method="post" action="/companies/{{ name }}">
+    <div class="grid">
+      <label>Sector <input type="text" name="sector" value="{{ company.sector or '' }}"></label>
+      <label>Business model <input type="text" name="business_model" value="{{ company.business_model or '' }}"></label>
+    </div>
+    <div class="grid">
+      <label>ARR ($) <input type="number" step="any" name="arr" value="{{ company.arr or 0 }}"></label>
+      <label>Revenue growth (1.35 = 135%) <input type="number" step="any" name="revenue_growth" value="{{ company.revenue_growth if company.revenue_growth is not none else 0 }}"></label>
+    </div>
+    <div class="grid">
+      <label>Gross margin <input type="number" step="any" name="gross_margin" value="{{ company.gross_margin if company.gross_margin is not none else '' }}"></label>
+      <label>FCF margin <input type="number" step="any" name="fcf_margin" value="{{ company.fcf_margin if company.fcf_margin is not none else '' }}"></label>
+    </div>
+    <label>TAM ($) <input type="number" step="any" name="tam" value="{{ company.tam if company.tam is not none else '' }}"></label>
+    <label>Comps (comma-separated tickers) <input type="text" name="comps" value="{{ (company.comps or [])|join(', ') }}"></label>
+    <div class="grid">
+      <label>Last round valuation ($) <input type="number" step="any" name="last_round_valuation" value="{{ company.last_round.valuation if company.last_round and company.last_round.valuation else '' }}"></label>
+      <label>Last round date <input type="text" name="last_round_date" value="{{ company.last_round.date if company.last_round and company.last_round.date else '' }}"></label>
+    </div>
+    <label>Moat notes <textarea name="moat" rows="2">{{ company.notes.moat if company.notes else '' }}</textarea></label>
+    <label>Management notes <textarea name="management" rows="2">{{ company.notes.management if company.notes else '' }}</textarea></label>
+    <button type="submit">Save</button>
+  </form>
+</section>
+
+<section>
+  <h3>Suggested comps</h3>
+  <p class="muted">Ranked shortlist — review and add, never applied automatically.</p>
+  <div id="suggest-comps" hx-get="/companies/{{ name }}/suggest-comps" hx-trigger="load" hx-swap="innerHTML">
+    Loading…
+  </div>
+</section>
+
+<section>
+  <h3>Map a public comp</h3>
+  <p class="muted">Search or filter the full S&amp;P 500 and add any ticker as a comp for this company.</p>
+  <div class="grid">
+    <input type="text" name="q" placeholder="Search by ticker or name"
+           hx-get="/companies/{{ name }}/sp500-search" hx-trigger="keyup changed delay:300ms" hx-target="#sp500-map" hx-include="[name='sector']">
+    <select name="sector" hx-get="/companies/{{ name }}/sp500-search" hx-trigger="change" hx-target="#sp500-map" hx-include="[name='q']">
+      <option value="">All sectors</option>
+      {% for s in sectors %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+  </div>
+  <div id="sp500-map" hx-get="/companies/{{ name }}/sp500-search" hx-trigger="load" hx-swap="innerHTML">
+    Loading…
+  </div>
+</section>
+
+<section>
+  <h3>Valuation</h3>
+  <div id="valuation" hx-get="/companies/{{ name }}/valuation" hx-trigger="load" hx-swap="innerHTML">
+    Loading…
+  </div>
+</section>
+
+<section>
+  <h3>Growth trajectory</h3>
+  <form hx-get="/companies/{{ name }}/trajectory" hx-target="#trajectory" hx-swap="innerHTML" hx-trigger="change">
+    <div class="grid">
+      <label>Target comp
+        <select name="target">
+          {% for t in (company.comps or []) %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>AI acceleration <input type="number" step="0.05" name="ai_accel" value="{{ ai_accel_default }}"></label>
+    </div>
+  </form>
+  <div id="trajectory" hx-get="/companies/{{ name }}/trajectory" hx-trigger="load" hx-swap="innerHTML">
+    Loading…
+  </div>
+</section>
+{% endblock %}

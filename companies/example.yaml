@@ -1,0 +1,42 @@
+name: Example AI Security Co
+sector: cybersecurity
+business_model: subscription
+arr: 18000000
+revenue_growth: 1.35
+gross_margin: 0.78
+fcf_margin: -0.15
+tam: 25000000000
+last_round:
+  valuation: 220000000
+  date: '2025-09-01'
+comps:
+- ZS
+- CRWD
+- PANW
+arr_bridge:
+  starting_arr: 9000000
+  new_logo_arr: 6000000
+  expansion_arr: 4200000
+  contraction_arr: -800000
+  churn_arr: -400000
+sales_marketing_spend: 7500000
+customer_count: 210
+avg_churn_rate: 0.08
+target_customer_count: 40000
+avg_acv: 85000
+funnel:
+- stage: Leads
+  count: 12000
+- stage: MQL
+  count: 2400
+- stage: SQL
+  count: 640
+- stage: Opportunities
+  count: 220
+- stage: Closed-Won
+  count: 58
+proposed_investment: 15000000
+notes:
+  moat: Early leader in agentic SOC automation; two large design partners not yet
+    public.
+  management: Repeat founder, prior exit in the space.

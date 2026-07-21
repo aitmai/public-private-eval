@@ -1,0 +1,33 @@
+{% if prompt %}
+<p class="muted">Type a name/ticker or pick a sector to search {{ total }} S&amp;P 500 companies.</p>
+{% else %}
+<p class="muted">{{ results|length }} match{{ 'es' if results|length != 1 else '' }} out of {{ total }}{% if sector %} in {{ sector }}{% endif %}</p>
+{% endif %}
+{% if not prompt %}
+<table>
+  <thead>
+    <tr><th>Ticker</th><th>Name</th><th>Sector</th><th>Sub-industry</th>{% if company_name %}<th></th>{% endif %}</tr>
+  </thead>
+  <tbody>
+  {% for c in results[:limit] %}
+    <tr>
+      <td>{{ c.ticker }}</td>
+      <td>{{ c.name }}</td>
+      <td>{{ c.sector }}</td>
+      <td class="muted">{{ c.sub_industry }}</td>
+      {% if company_name %}
+      <td>
+        <form method="post" action="/companies/{{ company_name }}/comps/add" style="margin:0">
+          <input type="hidden" name="ticker" value="{{ c.ticker }}">
+          <button type="submit" class="outline">Add</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="{{ 5 if company_name else 4 }}">No matches.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if results|length > limit %}<p class="muted">Showing the first {{ limit }} — narrow your search to see more.</p>{% endif %}
+{% endif %}

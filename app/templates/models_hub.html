@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — Models{% endblock %}
+{% block content %}
+<h2>{{ company.name }} — Models</h2>
+<p><a href="/companies/{{ name }}">&larr; back to {{ company.name }}</a></p>
+<p class="muted">Trading Comps / implied valuation and Growth Trajectory live on the <a href="/companies/{{ name }}">company page</a> — everything below is additional.</p>
+
+<div class="model-grid">
+{% for slug, title, desc in models %}
+  <a class="model-card" href="/companies/{{ name }}/models/{{ slug }}" style="text-decoration:none; color: inherit;">
+    <h4>{{ title }}</h4>
+    <p class="muted">{{ desc }}</p>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

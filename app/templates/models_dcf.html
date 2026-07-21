@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — DCF{% endblock %}
+{% block content %}
+<h2>Discounted Cash Flow</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted">WACC is built up from the comp set's average (levered) beta — no unlevering/relevering for capital-structure differences, a real simplification. Terminal value uses the target comp's current EV/Revenue applied to terminal-year revenue, not Gordon Growth.</p>
+
+<form method="get">
+  <div class="grid">
+    <label>Target comp (sets terminal multiple)
+      <select name="target">
+        {% for t in candidate_targets %}<option value="{{ t }}" {% if t == target %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Projection years <input type="number" name="years" value="{{ years }}" min="1" max="10"></label>
+    <label>Terminal FCF margin <input type="number" step="0.05" name="terminal_margin" value="{{ terminal_margin }}"></label>
+  </div>
+  <button type="submit" class="outline">Recalculate</button>
+</form>
+
+{% if error %}
+<p class="missing">{{ error }}</p>
+{% elif result.missing %}
+<p class="missing">Missing: {{ result.missing|join(', ') }}</p>
+{% else %}
+<table class="sheet" style="margin-top:1rem">
+  <tr><th>Risk-free rate (live 10Y Treasury)</th><td class="num">{{ '%.2f'|format(result.wacc_info.risk_free_rate*100) }}%</td></tr>
+  <tr><th>Comp-set average beta (n={{ result.wacc_info.beta_n }})</th><td class="num">{{ '%.2f'|format(result.wacc_info.beta) }}</td></tr>
+  <tr><th>Equity risk premium (assumption)</th><td class="num">{{ '%.1f'|format(result.wacc_info.equity_risk_premium*100) }}%</td></tr>
+  <tr><th>Illiquidity premium (assumption)</th><td class="num">{{ '%.1f'|format(result.wacc_info.illiquidity_premium*100) }}%</td></tr>
+  <tr class="total"><th>WACC</th><td class="num">{{ '%.1f'|format(result.wacc_info.wacc*100) }}%</td></tr>
+</table>
+
+<table class="sheet" style="margin-top:1rem">
+  <thead><tr><th>Year</th><th>Revenue</th><th>FCF margin</th><th>FCF</th><th>PV of FCF</th></tr></thead>
+  <tbody>
+  {% for row in result.fcf_rows %}
+    <tr>
+      <td>{{ row.year }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.revenue) }}</td>
+      <td class="num">{{ '%.0f'|format(row.fcf_margin*100) }}%</td>
+      <td class="num">${{ '{:,.0f}'.format(row.fcf) }}</td>
+      <td class="num">${{ '{:,.0f}'.format(row.fcf / (1+result.wacc_info.wacc)**row.year) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<table class="sheet" style="margin-top:1rem">
+  <tr><th>Sum of PV(FCF)</th><td class="num">${{ '{:,.0f}'.format(result.pv_fcf) }}</td></tr>
+  <tr><th>Terminal revenue (year {{ result.years }})</th><td class="num">${{ '{:,.0f}'.format(result.terminal_revenue) }}</td></tr>
+  <tr><th>Terminal value ({{ '%.1f'|format(result.exit_multiple) }}x revenue)</th><td class="num">${{ '{:,.0f}'.format(result.terminal_value) }}</td></tr>
+  <tr><th>PV of terminal value</th><td class="num">${{ '{:,.0f}'.format(result.pv_terminal) }}</td></tr>
+  <tr class="total"><th>Enterprise Value</th><td class="num">${{ '{:,.0f}'.format(result.enterprise_value) }}</td></tr>
+</table>
+<p class="warning">⚠ If the target's revenue is far above anything in the comp panel, or {{ company.name }}'s starting revenue is far below it, this projection is extrapolated — check the <a href="/companies/{{ name }}">Growth Trajectory</a> section's warnings before trusting this number.</p>
+{% endif %}
+{% endblock %}

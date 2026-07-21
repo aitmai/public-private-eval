@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}S&amp;P 500 — public-private-eval{% endblock %}
+{% block content %}
+<h2>S&amp;P 500 companies</h2>
+<p class="muted">Browse, search by name/ticker, or filter by sector.</p>
+
+<div class="grid">
+  <input type="text" name="q" placeholder="Search by ticker or name"
+         hx-get="/public-companies/table" hx-trigger="keyup changed delay:300ms" hx-target="#sp500-table" hx-include="[name='sector']">
+  <select name="sector" hx-get="/public-companies/table" hx-trigger="change" hx-target="#sp500-table" hx-include="[name='q']">
+    <option value="">All sectors</option>
+    {% for s in sectors %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+  </select>
+</div>
+
+<div id="sp500-table" hx-get="/public-companies/table" hx-trigger="load" hx-swap="innerHTML">Loading…</div>
+{% endblock %}

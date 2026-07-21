@@ -1,0 +1,20 @@
+{% if result.fit.intercept is none %}
+  <p>Not enough comps with complete data to fit a regression ({{ result.fit.n }} usable comp(s)).</p>
+{% else %}
+  <img src="/companies/{{ name }}/regression-chart.png?universe={{ universe }}" alt="growth-adjusted multiple chart" style="max-width:100%">
+  <p class="muted">Comp-set regression: EV/Revenue = {{ '%.1f'|format(result.fit.intercept) }} + {{ '%.1f'|format(result.fit.growth_coef) }}·growth + {{ '%.1f'|format(result.fit.margin_coef) }}·margin (R²={{ '%.2f'|format(result.fit.r2) }}, n={{ result.fit.n }})</p>
+
+  {% if result.implied_multiple is not none %}
+    <p>Implied EV/Revenue multiple: <strong>{{ '%.1f'|format(result.implied_multiple) }}x</strong></p>
+  {% endif %}
+  {% if result.implied_valuation_low is not none %}
+    <p>Implied valuation range (after {{ '%.0f'|format(result.discount_band[0]*100) }}–{{ '%.0f'|format(result.discount_band[1]*100) }}% private-market discount):
+      <strong>${{ '{:,.0f}'.format(result.implied_valuation_low) }} – ${{ '{:,.0f}'.format(result.implied_valuation_high) }}</strong></p>
+  {% endif %}
+  {% if result.rule_of_40 is not none %}
+    <p>Rule of 40: <strong>{{ '%.0f'|format(result.rule_of_40) }}</strong></p>
+  {% endif %}
+  <p class="muted">Percentile vs. comp set — growth: {{ result.percentiles.growth }}, margin: {{ result.percentiles.margin }}, Rule of 40: {{ result.percentiles.rule_of_40 }}</p>
+  {% if result.last_round_flag %}<p>{{ result.last_round_flag }}</p>{% endif %}
+  {% for w in result.warnings %}<p class="warning">⚠ {{ w }}</p>{% endfor %}
+{% endif %}

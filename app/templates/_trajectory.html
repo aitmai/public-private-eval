@@ -1,0 +1,12 @@
+{% if error %}
+  <p class="muted">{{ error }}</p>
+{% else %}
+  <img src="/companies/{{ name }}/trajectory-chart.png?target={{ target }}&ai_accel={{ ai_accel }}&universe={{ universe }}" alt="growth trajectory chart" style="max-width:100%">
+  {% set b = result.baseline %}
+  {% set a = result.accelerated %}
+  <p>Baseline: <strong>{{ b.years_to_parity if b.years_to_parity is not none else 'not reached within horizon' }}{% if b.years_to_parity is not none %} years{% endif %}</strong> to reach {{ target }}'s current revenue (${{ '{:,.0f}'.format(b.target_revenue) }})</p>
+  <p>AI-accelerated (+{{ '%.0f'|format(result.ai_accel*100) }}%): <strong>{{ a.years_to_parity if a.years_to_parity is not none else 'not reached within horizon' }}{% if a.years_to_parity is not none %} years{% endif %}</strong></p>
+  {% if b.extrapolated_below_comp_data %}<p class="warning">⚠ starting revenue is below the lowest revenue observed in the comp panel — the curve is extrapolated downward, not fit to data at this scale.</p>{% endif %}
+  {% if b.extrapolated_above_comp_data %}<p class="warning">⚠ target revenue is above the highest revenue observed in the comp panel — the curve is extrapolated upward.</p>{% endif %}
+  {% if result.fit.plausible == false %}<p class="warning">⚠ fitted curve shows growth increasing with revenue scale — treat with suspicion, likely a small/noisy panel.</p>{% endif %}
+{% endif %}

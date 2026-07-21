@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} memo{% endblock %}
+{% block content %}
+<h2>{{ company.name }} — Screening Memo</h2>
+<p class="muted">
+  ARR ${{ '{:,.0f}'.format(company.arr) if company.arr else '0' }}
+  · growth {{ '%.0f'|format(company.revenue_growth*100) if company.revenue_growth is not none else 'n/a' }}%
+  · FCF margin {{ '%.0f'|format(company.fcf_margin*100) if company.fcf_margin is not none else 'n/a' }}%
+  · sector {{ company.sector or 'n/a' }}
+</p>
+
+<h3>Comp set</h3>
+<p>{{ (company.comps or [])|join(', ') or 'none set — evaluated against the full ' + universe + ' universe' }}</p>
+
+<h3>Valuation</h3>
+{% if result.fit.intercept is none %}
+  <p>Not enough comps with complete data to fit a regression ({{ result.fit.n }} usable comp(s)).</p>
+{% else %}
+  <img src="/companies/{{ name }}/regression-chart.png?universe={{ universe }}" alt="growth-adjusted multiple chart" style="max-width:100%">
+  <p class="muted">EV/Revenue = {{ '%.1f'|format(result.fit.intercept) }} + {{ '%.1f'|format(result.fit.growth_coef) }}·growth + {{ '%.1f'|format(result.fit.margin_coef) }}·margin (R²={{ '%.2f'|format(result.fit.r2) }}, n={{ result.fit.n }})</p>
+  {% if result.implied_multiple is not none %}<p>Implied EV/Revenue multiple: <strong>{{ '%.1f'|format(result.implied_multiple) }}x</strong></p>{% endif %}
+  {% if result.implied_valuation_low is not none %}
+    <p>Implied valuation range (after {{ '%.0f'|format(result.discount_band[0]*100) }}–{{ '%.0f'|format(result.discount_band[1]*100) }}% private-market discount):
+      <strong>${{ '{:,.0f}'.format(result.implied_valuation_low) }} – ${{ '{:,.0f}'.format(result.implied_valuation_high) }}</strong></p>
+  {% endif %}
+  {% if result.rule_of_40 is not none %}<p>Rule of 40: <strong>{{ '%.0f'|format(result.rule_of_40) }}</strong></p>{% endif %}
+  {% if result.last_round_flag %}<p>{{ result.last_round_flag }}</p>{% endif %}
+  {% for w in result.warnings %}<p class="warning">⚠ {{ w }}</p>{% endfor %}
+{% endif %}
+
+<h3>Growth trajectory</h3>
+{% if trajectory.error %}
+  <p class="muted">{{ trajectory.error }}</p>
+{% else %}
+  <img src="/companies/{{ name }}/trajectory-chart.png?target={{ trajectory.target }}&ai_accel={{ trajectory.ai_accel }}&universe={{ universe }}" alt="growth trajectory chart" style="max-width:100%">
+  {% set b = trajectory.result.baseline %}
+  {% set a = trajectory.result.accelerated %}
+  <p>Baseline: <strong>{{ b.years_to_parity if b.years_to_parity is not none else 'not reached within horizon' }}{% if b.years_to_parity is not none %} years{% endif %}</strong> to reach {{ trajectory.target }}'s current revenue (${{ '{:,.0f}'.format(b.target_revenue) }})</p>
+  <p>AI-accelerated (+{{ '%.0f'|format(trajectory.result.ai_accel*100) }}%): <strong>{{ a.years_to_parity if a.years_to_parity is not none else 'not reached within horizon' }}{% if a.years_to_parity is not none %} years{% endif %}</strong></p>
+  {% if b.extrapolated_below_comp_data %}<p class="warning">⚠ starting revenue is below the lowest revenue observed in the comp panel — extrapolated downward.</p>{% endif %}
+  {% if b.extrapolated_above_comp_data %}<p class="warning">⚠ target revenue is above the highest revenue observed in the comp panel — extrapolated upward.</p>{% endif %}
+{% endif %}
+
+<h3>Notes</h3>
+<p><strong>Moat:</strong> {{ (company.notes.moat if company.notes else '') or 'n/a' }}</p>
+<p><strong>Management:</strong> {{ (company.notes.management if company.notes else '') or 'n/a' }}</p>
+
+<p><a href="/companies/{{ name }}">&larr; back to {{ company.name }}</a></p>
+{% endblock %}

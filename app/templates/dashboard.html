@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Companies</h2>
+{% if companies %}
+<form method="get" action="/compare">
+<table>
+  <thead><tr><th></th><th>Name</th><th>Sector</th><th>ARR</th><th>Growth</th><th>Comps</th></tr></thead>
+  <tbody>
+  {% for slug, c in companies %}
+    <tr>
+      <td><input type="checkbox" name="companies" value="{{ slug }}"></td>
+      <td><a href="/companies/{{ slug }}">{{ c.name or slug }}</a></td>
+      <td>{{ c.sector or '' }}</td>
+      <td>{{ '${:,.0f}'.format(c.arr) if c.arr else '' }}</td>
+      <td>{{ '{:.0%}'.format(c.revenue_growth) if c.revenue_growth is not none else '' }}</td>
+      <td>{{ (c.comps or [])|join(', ') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<button type="submit" class="outline">Compare selected</button>
+</form>
+{% else %}
+<p class="muted">No companies yet — add one below.</p>
+{% endif %}
+
+<h3>Add a company</h3>
+<form method="post" action="/companies">
+  <label>Name <input type="text" name="name" required></label>
+  <div class="grid">
+    <label>Sector <input type="text" name="sector" placeholder="e.g. cybersecurity"></label>
+    <label>Business model <input type="text" name="business_model" placeholder="e.g. subscription"></label>
+  </div>
+  <button type="submit">Create</button>
+</form>
+{% endblock %}

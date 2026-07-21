@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} — Sensitivity{% endblock %}
+{% block content %}
+<h2>Scenario & Sensitivity Analysis</h2>
+<p><a href="/companies/{{ name }}/models">&larr; back to models</a></p>
+<p class="muted">IRR grid: rows flex the current growth rate ±20%, columns flex the target's exit multiple ±20%. Built on the same growth-decay curve as Growth Trajectory and the same entry/exit logic as the IRR/MOIC model.</p>
+
+<form method="get">
+  <div class="grid">
+    <label>Target comp
+      <select name="target">
+        {% for t in candidate_targets %}<option value="{{ t }}" {% if t == target %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Entry value ($) <input type="number" step="any" name="entry" value="{{ entry_value }}"></label>
+  </div>
+  <button type="submit" class="outline">Recalculate</button>
+</form>
+
+{% if error %}
+<p class="missing">{{ error }}</p>
+{% elif result.missing %}
+<p class="missing">Missing: {{ result.missing|join(', ') }}</p>
+{% else %}
+<table class="sheet" style="margin-top:1rem">
+  <thead>
+    <tr>
+      <th>Growth ↓ / Exit multiple →</th>
+      {% for md in result.multiple_deltas %}<th class="num">{{ '%.1fx'|format(result.base_multiple * (1+md)) }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in result.grid %}
+    <tr>
+      <th>{{ '%.0f%%'|format(row[0].growth*100) }} ({{ row[0].years if row[0].years is not none else '—' }}y)</th>
+      {% for cell in row %}
+        <td class="num">{{ '%.0f%%'|format(cell.irr*100) if cell.irr is not none else '—' }}</td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Center row/column ≈ base case (stated growth rate, target's current multiple). Cells show annualized IRR.</p>
+{% endif %}
+{% endblock %}
