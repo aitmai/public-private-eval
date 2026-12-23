@@ -32,7 +32,7 @@ def build_growth_decay_panel(comps: list[dict]) -> list[tuple[float, float]]:
         years = sorted(annual.keys())
         for prev_year, this_year in zip(years, years[1:]):
             prev_rev, this_rev = annual[prev_year], annual[this_year]
-            if prev_rev and prev_rev > 0:
+            if prev_rev and prev_rev > 0 and this_rev is not None and this_rev > 0:
                 growth = (this_rev / prev_rev) - 1
                 panel.append((this_rev, growth))
     return panel
@@ -44,6 +44,10 @@ def fit_decay_curve(panel: list[tuple[float, float]]) -> dict:
     plus the observed revenue range, so callers can flag when a projection
     runs past what any comp actually showed.
     """
+    if len(panel) < 4:
+        return {"a": None, "b": None, "min_revenue": None, "max_revenue": None, "n": len(panel), "plausible": None}
+
+    panel = [(r, g) for r, g in panel if r > 0]
     if len(panel) < 4:
         return {"a": None, "b": None, "min_revenue": None, "max_revenue": None, "n": len(panel), "plausible": None}
 
@@ -89,6 +93,9 @@ def project_trajectory(
     a transparent, user-set scenario assumption, not something derived from
     data (see Conventions: no fabricated figures). Pass 0.0 for baseline.
     """
+    if start_revenue <= 0:
+        raise ValueError("start_revenue must be positive.")
+
     curve_growth_at_start = curve_growth_at(fit, start_revenue)
     offset = (start_growth - curve_growth_at_start) if curve_growth_at_start is not None else 0.0
 
