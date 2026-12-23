@@ -44,6 +44,9 @@ def fit_decay_curve(panel: list[tuple[float, float]]) -> dict:
     plus the observed revenue range, so callers can flag when a projection
     runs past what any comp actually showed.
     """
+    if len(panel) < 4:
+        return {"a": None, "b": None, "min_revenue": None, "max_revenue": None, "n": len(panel), "plausible": None}
+
     panel = [(r, g) for r, g in panel if r > 0]
     if len(panel) < 4:
         return {"a": None, "b": None, "min_revenue": None, "max_revenue": None, "n": len(panel), "plausible": None}
@@ -92,6 +95,7 @@ def project_trajectory(
     """
     if start_revenue <= 0:
         raise ValueError("start_revenue must be positive.")
+
     curve_growth_at_start = curve_growth_at(fit, start_revenue)
     offset = (start_growth - curve_growth_at_start) if curve_growth_at_start is not None else 0.0
 
