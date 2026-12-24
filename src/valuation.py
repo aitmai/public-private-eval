@@ -68,6 +68,12 @@ def evaluate(
             f"margin {margin:.0%} is outside the range observed in the comp set — "
             "implied multiple is extrapolated, not interpolated"
         )
+    if implied_multiple is not None and implied_multiple <= 0:
+        warnings.append(
+            f"regression predicts a non-positive EV/Revenue multiple ({implied_multiple:.2f}x) — "
+            "no implied valuation shown"
+        )
+        implied_multiple = None
 
     implied_valuation_low = implied_valuation_high = None
     if implied_multiple is not None and revenue:
