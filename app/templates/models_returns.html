@@ -14,6 +14,7 @@
   <button type="submit" class="outline">Recalculate</button>
 </form>
 
+{% include '_data_status.html' %}
 {% if error %}
 <p class="missing">{{ error }}</p>
 {% else %}

@@ -13,8 +13,9 @@
 <p>{{ (company.comps or [])|join(', ') or 'none set — evaluated against the full ' + universe + ' universe' }}</p>
 
 <h3>Valuation</h3>
+{% include '_data_status.html' %}
 {% if result.fit.intercept is none %}
-  <p>Not enough comps with complete data to fit a regression ({{ result.fit.n }} usable comp(s)).</p>
+  <p>Not enough comps with complete data to fit a regression ({{ result.fit.n }} usable, at least {{ result.fit.min_n }} needed).</p>
 {% else %}
   <img src="/companies/{{ name }}/regression-chart.png?universe={{ universe }}" alt="growth-adjusted multiple chart" style="max-width:100%">
   <p class="muted">EV/Revenue = {{ '%.1f'|format(result.fit.intercept) }} + {{ '%.1f'|format(result.fit.growth_coef) }}·growth + {{ '%.1f'|format(result.fit.margin_coef) }}·margin (R²={{ '%.2f'|format(result.fit.r2) }}, n={{ result.fit.n }})</p>
@@ -29,6 +30,7 @@
 {% endif %}
 
 <h3>Growth trajectory</h3>
+{% with data_status = trajectory.data_status %}{% include '_data_status.html' %}{% endwith %}
 {% if trajectory.error %}
   <p class="muted">{{ trajectory.error }}</p>
 {% else %}

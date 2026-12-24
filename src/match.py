@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 
-from src.fetch import fetch_universe
+from src.fetch import fetch_tickers, fetch_universe
 from src.metrics import enrich_universe
 
 SECTOR_WEIGHT = 2.0
@@ -31,6 +31,22 @@ def _growth_proximity_score(private_growth: float | None, comp_growth: float | N
     return 1 / (1 + abs(comp_growth - private_growth))
 
 
+def resolve_target(company: dict, universe_comps: list[dict], target: str = "") -> dict | None:
+    """Find the comp to use as a growth/exit target, defaulting to the first
+    candidate. A company's own comps are valid targets even when they are not
+    part of the peer universe, so those are fetched individually."""
+    own_comps = [t.upper() for t in company.get("comps") or []]
+    candidates = own_comps or [c["ticker"] for c in universe_comps]
+    target = (target or (candidates[0] if candidates else "")).upper()
+
+    for c in universe_comps:
+        if c["ticker"] == target:
+            return c
+    if target in own_comps:
+        return enrich_universe(fetch_tickers([target]))[0]
+    return None
+
+
 def suggest_comps(company: dict, universe_name: str = "saas", top_n: int = 5) -> list[dict]:
     comps = enrich_universe(fetch_universe(universe_name))
 
@@ -47,6 +63,8 @@ def suggest_comps(company: dict, universe_name: str = "saas", top_n: int = 5) ->
 
     ranked = []
     for c in candidates:
+        if c.get("unavailable"):
+            continue
         revenue_score = _revenue_scale_score(private_revenue, c.get("revenue_ttm"))
         growth_score = _growth_proximity_score(private_growth, c.get("revenue_growth"))
 

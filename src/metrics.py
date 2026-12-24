@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+MIN_REGRESSION_COMPS = 5
+
 
 def enrich_comp(comp: dict) -> dict:
     """Add derived fields to a fetched comp dict.
@@ -59,8 +61,15 @@ def fit_multiple_regression(comps: list[dict]) -> dict:
     # determined -- R^2 is guaranteed to be 1.0 regardless of fit quality,
     # which is a misleading number to show, not a good fit. Require at
     # least one degree of freedom.
-    if len(rows) < 5:
-        return {"intercept": None, "growth_coef": None, "margin_coef": None, "r2": None, "n": len(rows)}
+    if len(rows) < MIN_REGRESSION_COMPS:
+        return {
+            "intercept": None,
+            "growth_coef": None,
+            "margin_coef": None,
+            "r2": None,
+            "n": len(rows),
+            "min_n": MIN_REGRESSION_COMPS,
+        }
 
     x = np.array([[1.0, g, m] for g, m, _ in rows])
     y = np.array([ev for _, _, ev in rows])

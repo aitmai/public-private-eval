@@ -15,11 +15,11 @@ from src.cohort import compute_retention
 from src.cohort import benchmark_note as nrr_benchmark_note
 from src.compare import private_snapshot, public_snapshot, quarterly_table
 from src.dcf import DEFAULT_TERMINAL_FCF_MARGIN, DEFAULT_YEARS, run_dcf
-from src.fetch import fetch_tickers, fetch_universe
+from src.fetch import data_status, fetch_tickers, fetch_universe
 from src.forecast import private_forward_pl, public_comp_snapshot
 from src.funnel import analyze_funnel
 from src.growth import DEFAULT_AI_ACCEL, project_both_scenarios
-from src.match import suggest_comps
+from src.match import resolve_target, suggest_comps
 from src.metrics import enrich_universe
 from src.precedent import analyze as precedent_analyze
 from src.returns import growth_equity_returns
@@ -78,11 +78,13 @@ def compare(request: Request, companies: list[str] = Query(default=[]), tickers:
     ticker_list = [t.strip().upper() for t in tickers.split(",") if t.strip()]
 
     rows = []
+    used_comps = []
     for slug in companies:
         if slug not in all_slugs:
             continue
         company = load_company(slug)
         comps = _get_comps(company, DEFAULT_UNIVERSE)
+        used_comps.extend(comps)
         rows.append(private_snapshot(slug, company, comps))
 
     raw_public = fetch_tickers(ticker_list) if ticker_list else []
@@ -101,6 +103,7 @@ def compare(request: Request, companies: list[str] = Query(default=[]), tickers:
             "tickers": tickers,
             "rows": rows,
             "quarterly": quarterly,
+            "data_status": data_status(list({c["ticker"]: c for c in used_comps + raw_public}.values())),
         },
     )
 
@@ -198,7 +201,9 @@ def suggest_comps_partial(request: Request, name: str, universe: str = DEFAULT_U
     company = load_company(name)
     suggestions = suggest_comps(company, universe_name=universe)
     return TEMPLATES.TemplateResponse(
-        request, "_suggest_comps.html", {"name": name, "suggestions": suggestions}
+        request,
+        "_suggest_comps.html",
+        {"name": name, "suggestions": suggestions, "data_status": data_status(fetch_universe(universe))},
     )
 
 
@@ -237,7 +242,9 @@ def valuation_partial(request: Request, name: str, universe: str = DEFAULT_UNIVE
     comps = _get_comps(company, universe)
     result = evaluate(company, comps)
     return TEMPLATES.TemplateResponse(
-        request, "_valuation.html", {"name": name, "company": company, "result": result, "universe": universe}
+        request,
+        "_valuation.html",
+        {"name": name, "company": company, "result": result, "universe": universe, "data_status": data_status(comps)},
     )
 
 
@@ -252,17 +259,24 @@ def regression_chart_png(name: str, universe: str = DEFAULT_UNIVERSE):
     return Response(content=png, media_type="image/png")
 
 
+def _status_with_target(universe_comps: list[dict], target_comp: dict | None) -> dict:
+    """Data status for the universe plus a target that may sit outside it."""
+    comps = {c["ticker"]: c for c in universe_comps}
+    if target_comp:
+        comps[target_comp["ticker"]] = target_comp
+    return data_status(list(comps.values()))
+
+
 def _trajectory_context(name: str, target: str, ai_accel: float, universe: str) -> dict:
     company = load_company(name)
     universe_comps = enrich_universe(fetch_universe(universe))
     candidate_targets = company.get("comps") or [c["ticker"] for c in universe_comps]
-    if not target:
-        target = candidate_targets[0] if candidate_targets else ""
-    target_comp = next((c for c in universe_comps if c["ticker"] == target.upper()), None)
+    target_comp = resolve_target(company, universe_comps, target)
 
     context = {
         "name": name,
-        "target": target.upper() if target else "",
+        "target": target_comp["ticker"] if target_comp else target.upper(),
+        "data_status": _status_with_target(universe_comps, target_comp),
         "ai_accel": ai_accel,
         "universe": universe,
         "candidate_targets": candidate_targets,
@@ -290,7 +304,7 @@ def trajectory_partial(
 def trajectory_chart_png(name: str, target: str, ai_accel: float = DEFAULT_AI_ACCEL, universe: str = DEFAULT_UNIVERSE):
     company = load_company(name)
     universe_comps = enrich_universe(fetch_universe(universe))
-    target_comp = next((c for c in universe_comps if c["ticker"] == target.upper()), None)
+    target_comp = resolve_target(company, universe_comps, target)
     if target_comp is None or not target_comp.get("revenue_ttm"):
         return Response(status_code=404)
     result = project_both_scenarios(
@@ -298,13 +312,6 @@ def trajectory_chart_png(name: str, target: str, ai_accel: float = DEFAULT_AI_AC
     )
     png = trajectory_chart(result, target.upper())
     return Response(content=png, media_type="image/png")
-
-
-def _resolve_target(company: dict, universe_comps: list[dict], target: str) -> dict | None:
-    candidates = company.get("comps") or [c["ticker"] for c in universe_comps]
-    if not target:
-        target = candidates[0] if candidates else ""
-    return next((c for c in universe_comps if c["ticker"] == target.upper()), None) if target else None
 
 
 MODEL_LIST = [
@@ -359,10 +366,10 @@ def model_arr_build(request: Request, name: str, periods: int = 3, decay: float 
 def model_returns(request: Request, name: str, target: str = "", universe: str = DEFAULT_UNIVERSE):
     company = load_company(name)
     universe_comps = enrich_universe(fetch_universe(universe))
-    target_comp = _resolve_target(company, universe_comps, target)
+    target_comp = resolve_target(company, universe_comps, target)
     candidate_targets = company.get("comps") or [c["ticker"] for c in universe_comps]
 
-    context = {"name": name, "company": company, "target": target_comp["ticker"] if target_comp else "", "candidate_targets": candidate_targets, "universe": universe}
+    context = {"name": name, "company": company, "target": target_comp["ticker"] if target_comp else "", "candidate_targets": candidate_targets, "universe": universe, "data_status": _status_with_target(universe_comps, target_comp)}
     if target_comp is None or not target_comp.get("revenue_ttm") or not company.get("arr") or company.get("revenue_growth") is None:
         context["error"] = "Missing data (arr, revenue_growth, or a valid target comp) to compute returns."
         return TEMPLATES.TemplateResponse(request, "models_returns.html", context)
@@ -371,6 +378,9 @@ def model_returns(request: Request, name: str, target: str = "", universe: str =
     val_result = evaluate(company, comps)
     growth_result = project_both_scenarios(company["arr"], company["revenue_growth"], target_comp["revenue_ttm"], universe_comps)
     result = growth_equity_returns(company, val_result, growth_result, target_comp)
+    if result["entry_value"] is None or result["exit_multiple"] is None:
+        context["error"] = "Missing an entry value (implied valuation / last round) or the target comp's EV/Revenue."
+        return TEMPLATES.TemplateResponse(request, "models_returns.html", context)
     context["result"] = result
     context["growth_result"] = growth_result
     return TEMPLATES.TemplateResponse(request, "models_returns.html", context)
@@ -380,10 +390,10 @@ def model_returns(request: Request, name: str, target: str = "", universe: str =
 def model_dcf(request: Request, name: str, target: str = "", years: int = DEFAULT_YEARS, terminal_margin: float = DEFAULT_TERMINAL_FCF_MARGIN, universe: str = DEFAULT_UNIVERSE):
     company = load_company(name)
     universe_comps = enrich_universe(fetch_universe(universe))
-    target_comp = _resolve_target(company, universe_comps, target)
+    target_comp = resolve_target(company, universe_comps, target)
     candidate_targets = company.get("comps") or [c["ticker"] for c in universe_comps]
 
-    context = {"name": name, "company": company, "target": target_comp["ticker"] if target_comp else "", "candidate_targets": candidate_targets, "years": years, "terminal_margin": terminal_margin}
+    context = {"name": name, "company": company, "target": target_comp["ticker"] if target_comp else "", "candidate_targets": candidate_targets, "years": years, "terminal_margin": terminal_margin, "data_status": _status_with_target(universe_comps, target_comp)}
     if target_comp is None or not target_comp.get("ev_revenue"):
         context["error"] = "Missing a valid target comp (with a computable EV/Revenue) to set the terminal multiple."
         return TEMPLATES.TemplateResponse(request, "models_dcf.html", context)
@@ -399,7 +409,7 @@ def model_forecast(request: Request, name: str, years: int = DEFAULT_YEARS, univ
     universe_comps = enrich_universe(fetch_universe(universe))
     result = private_forward_pl(company, universe_comps, years=years)
     comp_snapshots = [public_comp_snapshot(c) for c in universe_comps[:5]]
-    return TEMPLATES.TemplateResponse(request, "models_forecast.html", {"name": name, "company": company, "result": result, "years": years, "comp_snapshots": comp_snapshots})
+    return TEMPLATES.TemplateResponse(request, "models_forecast.html", {"name": name, "company": company, "result": result, "years": years, "comp_snapshots": comp_snapshots, "data_status": data_status(universe_comps)})
 
 
 @app.get("/companies/{name}/models/precedent", response_class=HTMLResponse)
@@ -413,7 +423,7 @@ def model_precedent(request: Request, name: str):
 def model_sensitivity(request: Request, name: str, target: str = "", entry: str = "", universe: str = DEFAULT_UNIVERSE):
     company = load_company(name)
     universe_comps = enrich_universe(fetch_universe(universe))
-    target_comp = _resolve_target(company, universe_comps, target)
+    target_comp = resolve_target(company, universe_comps, target)
     candidate_targets = company.get("comps") or [c["ticker"] for c in universe_comps]
 
     entry_value = _float_or_none(entry)
@@ -425,7 +435,7 @@ def model_sensitivity(request: Request, name: str, target: str = "", entry: str 
         else:
             entry_value = (company.get("last_round") or {}).get("valuation")
 
-    context = {"name": name, "company": company, "target": target_comp["ticker"] if target_comp else "", "candidate_targets": candidate_targets, "entry_value": entry_value}
+    context = {"name": name, "company": company, "target": target_comp["ticker"] if target_comp else "", "candidate_targets": candidate_targets, "entry_value": entry_value, "data_status": _status_with_target(universe_comps, target_comp)}
     if target_comp is None or entry_value is None:
         context["error"] = "Missing a valid target comp or an entry value (implied valuation / last round) to build the grid."
         return TEMPLATES.TemplateResponse(request, "models_sensitivity.html", context)
@@ -458,5 +468,5 @@ def memo(request: Request, name: str, target: str = "", ai_accel: float = DEFAUL
     return TEMPLATES.TemplateResponse(
         request,
         "memo.html",
-        {"name": name, "company": company, "result": result, "trajectory": trajectory, "universe": universe},
+        {"name": name, "company": company, "result": result, "trajectory": trajectory, "universe": universe, "data_status": data_status(comps)},
     )

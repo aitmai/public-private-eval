@@ -18,13 +18,14 @@
   <button type="submit" class="outline">Recalculate</button>
 </form>
 
+{% include '_data_status.html' %}
 {% if error %}
 <p class="missing">{{ error }}</p>
 {% elif result.missing %}
 <p class="missing">Missing: {{ result.missing|join(', ') }}</p>
 {% else %}
 <table class="sheet" style="margin-top:1rem">
-  <tr><th>Risk-free rate (live 10Y Treasury)</th><td class="num">{{ '%.2f'|format(result.wacc_info.risk_free_rate*100) }}%</td></tr>
+  <tr><th>Risk-free rate (10Y Treasury, or 4.5% if unavailable)</th><td class="num">{{ '%.2f'|format(result.wacc_info.risk_free_rate*100) }}%</td></tr>
   <tr><th>Comp-set average beta (n={{ result.wacc_info.beta_n }})</th><td class="num">{{ '%.2f'|format(result.wacc_info.beta) }}</td></tr>
   <tr><th>Equity risk premium (assumption)</th><td class="num">{{ '%.1f'|format(result.wacc_info.equity_risk_premium*100) }}%</td></tr>
   <tr><th>Illiquidity premium (assumption)</th><td class="num">{{ '%.1f'|format(result.wacc_info.illiquidity_premium*100) }}%</td></tr>

@@ -10,9 +10,9 @@ import argparse
 
 import pandas as pd
 
-from src.fetch import fetch_universe, fetch_tickers
+from src.fetch import data_status, fetch_tickers, fetch_universe
 from src.growth import DEFAULT_AI_ACCEL, project_both_scenarios
-from src.match import suggest_comps
+from src.match import resolve_target, suggest_comps
 from src.metrics import enrich_universe
 from src.valuation import evaluate, load_company
 
@@ -26,7 +26,17 @@ COMP_TABLE_COLUMNS = [
 ]
 
 
+def print_data_status(comps: list[dict]) -> None:
+    """Warn about comps with missing or expired market data."""
+    status = data_status(comps)
+    if status["unavailable"]:
+        print(f"WARNING: no market data available for {', '.join(status['unavailable'])}")
+    if status["stale"]:
+        print(f"WARNING: live refresh failed, using last saved data for {', '.join(status['stale'])}")
+
+
 def print_comp_table(comps: list[dict]) -> None:
+    print_data_status(comps)
     df = pd.DataFrame(comps)
     for col in COMP_TABLE_COLUMNS:
         if col not in df.columns:
@@ -43,7 +53,7 @@ def print_valuation(company: dict, result: dict) -> None:
 
     fit = result["fit"]
     if fit.get("intercept") is None:
-        print("Not enough comps with complete data to fit a regression.")
+        print(f"Not enough comps with complete data to fit a regression ({fit['n']} usable, at least {fit['min_n']} needed).")
         return
 
     print(f"\nComp-set regression: EV/Revenue = {fit['intercept']:.1f} + {fit['growth_coef']:.1f}*growth "
@@ -111,6 +121,7 @@ def main() -> None:
     company = load_company(args.company)
 
     if args.suggest:
+        print_data_status(fetch_universe(args.universe))
         print(f"Suggested comps for {company.get('name', args.company)} (review before adding to comps:):\n")
         for r in suggest_comps(company, universe_name=args.universe):
             print(f"  {r['ticker']:6} score={r['score']:.2f}  {', '.join(r['reasons'])}")
@@ -121,9 +132,10 @@ def main() -> None:
         # reliably -- pulled from the full named universe, not the
         # company's own narrow comps: list (which might be 2-3 tickers).
         universe_comps = enrich_universe(fetch_universe(args.universe))
-        target = next((c for c in universe_comps if c["ticker"] == args.trajectory.upper()), None)
+        target = resolve_target(company, universe_comps, args.trajectory)
+        print_data_status(universe_comps)
         if target is None or not target.get("revenue_ttm"):
-            print(f"'{args.trajectory}' not found in universe '{args.universe}' or missing revenue data.")
+            print(f"'{args.trajectory}' not found in universe '{args.universe}' or the company's comps, or missing revenue data.")
             return
         growth = company.get("revenue_growth")
         revenue = company.get("arr")
