@@ -1,0 +1,6 @@
+{% if data_status.unavailable %}
+<p class="warning">⚠ No market data available for {{ data_status.unavailable|join(', ') }} — excluded from the figures below. Yahoo Finance may be unreachable or the ticker may be invalid.</p>
+{% endif %}
+{% if data_status.stale %}
+<p class="warning">⚠ Live refresh failed. Using the last saved data for {{ data_status.stale|join(', ') }}.</p>
+{% endif %}

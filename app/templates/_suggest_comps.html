@@ -1,3 +1,4 @@
+{% include '_data_status.html' %}
 <table>
   <thead><tr><th>Ticker</th><th>Score</th><th>Why</th><th></th></tr></thead>
   <tbody>
@@ -14,7 +15,7 @@
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="4">No candidates found — set a sector on this company first.</td></tr>
+    <tr><td colspan="4">{% if data_status.unavailable %}No candidates with market data right now.{% else %}No candidates found — set a sector on this company first.{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

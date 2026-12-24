@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import threading
 import time
 from pathlib import Path
 
@@ -13,6 +15,16 @@ CACHE_DIR = ROOT / "data" / "cache"
 COMPS_DIR = ROOT / "comps"
 
 DEFAULT_MAX_AGE_HOURS = 24
+YAHOO_COOLDOWN_SECONDS = 300
+
+logger = logging.getLogger(__name__)
+
+_download_lock = threading.Lock()
+_yahoo_down_until = 0.0
+
+
+class MarketDataError(Exception):
+    """Yahoo answered, but without usable financials for the ticker."""
 
 
 def load_universe(name: str) -> list[dict]:
@@ -33,14 +45,16 @@ def _cache_path(ticker: str) -> Path:
     return CACHE_DIR / f"{ticker.upper()}.json"
 
 
-def _load_cache(ticker: str, max_age_hours: float) -> dict | None:
+def _load_cache(ticker: str, max_age_hours: float | None) -> dict | None:
+    """Return the cached record, or None if it is absent or too old.
+    Pass max_age_hours=None to accept a record of any age."""
     path = _cache_path(ticker)
     if not path.exists():
         return None
     with open(path, "r", encoding="utf-8") as f:
         cached = json.load(f)
     age_hours = (time.time() - cached.get("fetched_at", 0)) / 3600
-    if age_hours > max_age_hours:
+    if max_age_hours is not None and age_hours > max_age_hours:
         return None
     return cached
 
@@ -51,20 +65,78 @@ def _save_cache(ticker: str, data: dict) -> None:
         json.dump(data, f, indent=2)
 
 
-def fetch_comp(ticker: str, max_age_hours: float = DEFAULT_MAX_AGE_HOURS, force: bool = False) -> dict:
-    """Fetch (or load cached) financials for one public ticker.
+def yahoo_in_cooldown() -> bool:
+    """True while live requests are paused after a recent Yahoo failure."""
+    return time.time() < _yahoo_down_until
 
-    Returns a dict with market cap, enterprise value, TTM revenue, margins,
-    cash/debt, and a quarterly revenue history (oldest to newest) used for
-    growth-decay curve fitting.
+
+def _start_cooldown() -> None:
+    """Pause live requests for YAHOO_COOLDOWN_SECONDS."""
+    global _yahoo_down_until
+    _yahoo_down_until = time.time() + YAHOO_COOLDOWN_SECONDS
+
+
+def _fallback(ticker: str) -> dict:
+    """Best available record when live data can't be fetched: the last cached
+    pull marked stale, or a record with no figures marked unavailable."""
+    cached = _load_cache(ticker, max_age_hours=None)
+    if cached is not None:
+        return {**cached, "stale": True}
+    return {"ticker": ticker.upper(), "name": ticker.upper(), "unavailable": True}
+
+
+def data_status(comps: list[dict]) -> dict:
+    """Summarise which comps are missing or served from an expired cache."""
+    return {
+        "unavailable": [c["ticker"] for c in comps if c.get("unavailable")],
+        "stale": [
+            f"{c['ticker']} ({time.strftime('%Y-%m-%d', time.localtime(c['fetched_at']))})"
+            for c in comps
+            if c.get("stale")
+        ],
+    }
+
+
+def fetch_comp(ticker: str, max_age_hours: float = DEFAULT_MAX_AGE_HOURS, force: bool = False) -> dict:
+    """Return financials for one ticker from cache or Yahoo.
+
+    Never raises on a Yahoo failure; see _fallback for what is returned
+    instead. Downloads run one at a time, so when Yahoo is down concurrent
+    page requests wait for a single failure rather than one each.
     """
     if not force:
         cached = _load_cache(ticker, max_age_hours)
         if cached is not None:
             return cached
 
+    with _download_lock:
+        if not force:
+            cached = _load_cache(ticker, max_age_hours)
+            if cached is not None:
+                return cached
+        if yahoo_in_cooldown():
+            return _fallback(ticker)
+        try:
+            return _download_comp(ticker)
+        except MarketDataError as exc:
+            logger.warning("%s", exc)
+        except Exception as exc:
+            logger.warning("Yahoo request for %s failed, pausing live requests: %s", ticker, exc)
+            _start_cooldown()
+    return _fallback(ticker)
+
+
+def _download_comp(ticker: str) -> dict:
+    """Download financials for one public ticker and cache them.
+
+    Returns a dict with market cap, enterprise value, TTM revenue, margins,
+    cash/debt, and a quarterly revenue history (oldest to newest) used for
+    growth-decay curve fitting.
+    """
     t = yf.Ticker(ticker)
-    info = t.info
+    info = t.info or {}
+    if info.get("totalRevenue") is None and info.get("marketCap") is None:
+        raise MarketDataError(f"Yahoo returned no financials for {ticker}")
 
     quarterly_revenue: dict[str, float] = {}
     try:

@@ -13,6 +13,9 @@ comps:
 - ZS
 - CRWD
 - PANW
+- FTNT
+- OKTA
+- S
 arr_bridge:
   starting_arr: 9000000
   new_logo_arr: 6000000

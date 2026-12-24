@@ -10,6 +10,7 @@
   <button type="submit" class="outline">Recalculate</button>
 </form>
 
+{% include '_data_status.html' %}
 {% if result.missing %}
 <p class="missing">Missing: {{ result.missing|join(', ') }}</p>
 {% else %}

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import yfinance as yf
 
+from src.fetch import yahoo_in_cooldown
 from src.growth import MIN_GROWTH_FLOOR, build_growth_decay_panel, curve_growth_at, fit_decay_curve
 
 DEFAULT_RISK_FREE_RATE = 0.045      # illustrative fallback if the live ^TNX fetch fails
@@ -25,6 +26,8 @@ DEFAULT_YEARS = 5
 def fetch_risk_free_rate(default: float = DEFAULT_RISK_FREE_RATE) -> float:
     """Live 10-year Treasury yield (^TNX) as a risk-free rate proxy. Falls
     back to an illustrative default only if the live fetch fails."""
+    if yahoo_in_cooldown():
+        return default
     try:
         info = yf.Ticker("^TNX").info
         price = info.get("regularMarketPrice") or info.get("previousClose")
