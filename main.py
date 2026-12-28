@@ -82,7 +82,7 @@ def print_trajectory(company: dict, target_ticker: str, result: dict) -> None:
     for label, key in [("Baseline", "baseline"), (f"AI-accelerated (+{result['ai_accel']:.0%})", "accelerated")]:
         r = result[key]
         years = r["years_to_parity"]
-        years_str = f"{years} years" if years is not None else f"not reached within {years or '25'} years"
+        years_str = f"{years:.1f} years" if years is not None else f"not reached within {years or '25'} years"
         print(f"{label}: {years_str} to reach {target_ticker}'s current revenue (${r['target_revenue']:,.0f})")
 
     if result["baseline"]["extrapolated_below_comp_data"]:

@@ -35,8 +35,8 @@
   <img src="/companies/{{ name }}/trajectory-chart.png?target={{ trajectory.target }}&ai_accel={{ trajectory.ai_accel }}&universe={{ universe }}" alt="growth trajectory chart" style="max-width:100%">
   {% set b = trajectory.result.baseline %}
   {% set a = trajectory.result.accelerated %}
-  <p>Baseline: <strong>{{ b.years_to_parity if b.years_to_parity is not none else 'not reached within horizon' }}{% if b.years_to_parity is not none %} years{% endif %}</strong> to reach {{ trajectory.target }}'s current revenue (${{ '{:,.0f}'.format(b.target_revenue) }})</p>
-  <p>AI-accelerated (+{{ '%.0f'|format(trajectory.result.ai_accel*100) }}%): <strong>{{ a.years_to_parity if a.years_to_parity is not none else 'not reached within horizon' }}{% if a.years_to_parity is not none %} years{% endif %}</strong></p>
+  <p>Baseline: <strong>{{ '%.1f'|format(b.years_to_parity) if b.years_to_parity is not none else 'not reached within horizon' }}{% if b.years_to_parity is not none %} years{% endif %}</strong> to reach {{ trajectory.target }}'s current revenue (${{ '{:,.0f}'.format(b.target_revenue) }})</p>
+  <p>AI-accelerated (+{{ '%.0f'|format(trajectory.result.ai_accel*100) }}%): <strong>{{ '%.1f'|format(a.years_to_parity) if a.years_to_parity is not none else 'not reached within horizon' }}{% if a.years_to_parity is not none %} years{% endif %}</strong></p>
   {% if b.extrapolated_below_comp_data %}<p class="warning">⚠ starting revenue is below the lowest revenue observed in the comp panel — extrapolated downward.</p>{% endif %}
   {% if b.extrapolated_above_comp_data %}<p class="warning">⚠ target revenue is above the highest revenue observed in the comp panel — extrapolated upward.</p>{% endif %}
 {% endif %}
