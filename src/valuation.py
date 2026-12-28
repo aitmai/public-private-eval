@@ -27,6 +27,10 @@ COMPANIES_DIR = ROOT / "companies"
 DEFAULT_DISCOUNT_LOW = 0.20
 DEFAULT_DISCOUNT_HIGH = 0.40
 
+# Below this leave-one-out R^2, the regression misses more than half of the
+# variation in multiples among comps it hasn't seen. A judgment call.
+MIN_RELIABLE_CV_R2 = 0.50
+
 
 def load_company(name: str) -> dict:
     path = COMPANIES_DIR / f"{name}.yaml"
@@ -58,6 +62,11 @@ def evaluate(
         implied_multiple = apply_regression(fit, growth, margin)
 
     warnings = []
+    if fit["cv_r2"] is not None and fit["cv_r2"] < MIN_RELIABLE_CV_R2:
+        warnings.append(
+            f"regression predicts unseen comps poorly (leave-one-out R²={fit['cv_r2']:.2f}, "
+            f"typical miss {fit['cv_mae']:.1f}x revenue) — treat the implied multiple as a rough guide"
+        )
     if growth is not None and in_observed_range(comps, "revenue_growth", growth) is False:
         warnings.append(
             f"growth rate {growth:.0%} is outside the range observed in the comp set — "

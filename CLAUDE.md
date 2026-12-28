@@ -42,6 +42,7 @@ Which public companies are the "right" comps is itself a judgment call — the s
 ### 4. Comparison engine
 - Use the private company's `comps:` list as the comp set (populated manually, via the matching helper, or via S&P 500 search above).
 - Fit growth-adjusted multiple (EV/Revenue ~ f(growth rate, margin)) on the public comp set. This has 3 free parameters (intercept, growth, margin), so it requires **at least 5 comps** with complete data, not just 3 — at exactly 3 the system is exactly-determined and R²=1.00 by construction regardless of fit quality, which would be a misleading number to show as if it meant something.
+- Report leave-one-out R² next to in-sample R², and warn when it is low. In-sample R² is scored on the comps the line was fit to, so on a small comp set it overstates how well the fit will do on a company it hasn't seen.
 - Apply that fit to the private company's growth/margin profile → implied EV/Revenue multiple → implied valuation range (apply a private-market discount band, configurable, e.g. 20-40%, since private multiples trade below public for liquidity/risk reasons — make this assumption explicit and visible in output, not buried).
 - Rule of 40 score and percentile-rank the private company against the comp set on growth, margin, and Rule of 40.
 - Flag last-round valuation vs. implied valuation (over/under-valued relative to public benchmarks) if last round data is provided.

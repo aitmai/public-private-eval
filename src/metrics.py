@@ -38,6 +38,24 @@ def enrich_universe(comps: list[dict]) -> list[dict]:
     return [enrich_comp(c) for c in comps]
 
 
+def _leave_one_out(x: np.ndarray, y: np.ndarray, residuals: np.ndarray) -> tuple[float | None, float | None]:
+    """Out-of-sample R^2 and mean absolute error for a least-squares fit.
+
+    Predicts each comp from a fit on all the others. For least squares this
+    doesn't need n refits: the held-out error is residual / (1 - leverage).
+    Returns (None, None) if a comp's own point fully determines its fitted
+    value, because the fit without it is then undefined.
+    """
+    leverage = np.diag(x @ np.linalg.pinv(x))
+    if np.any(leverage > 1 - 1e-9):
+        return None, None
+
+    errors = residuals / (1 - leverage)
+    ss_tot = float(np.sum((y - y.mean()) ** 2))
+    cv_r2 = 1 - float(np.sum(errors**2)) / ss_tot if ss_tot > 0 else None
+    return cv_r2, float(np.mean(np.abs(errors)))
+
+
 def fit_multiple_regression(comps: list[dict]) -> dict:
     """Fit EV/Revenue ~ a + b*growth + c*profitability_margin across a comp set.
 
@@ -45,6 +63,12 @@ def fit_multiple_regression(comps: list[dict]) -> dict:
     EV/Revenue, the implied multiple depends on where a company sits on
     growth and profitability. Returns R^2 and n alongside the coefficients
     so the caller can judge fit quality instead of trusting it blindly.
+
+    R^2 is measured on the same comps the line was fit to, so with 3
+    parameters and a handful of comps it looks good even on noise. cv_r2 and
+    cv_mae are the leave-one-out versions: how well the fit predicts a comp
+    it hasn't seen, which is what valuing a private company asks of it.
+    cv_r2 can be negative.
     """
     rows = []
     for c in comps:
@@ -60,7 +84,7 @@ def fit_multiple_regression(comps: list[dict]) -> dict:
     # which is a misleading number to show, not a good fit. Require at
     # least one degree of freedom.
     if len(rows) < 5:
-        return {"intercept": None, "growth_coef": None, "margin_coef": None, "r2": None, "n": len(rows)}
+        return {"intercept": None, "growth_coef": None, "margin_coef": None, "r2": None, "cv_r2": None, "cv_mae": None, "n": len(rows)}
 
     x = np.array([[1.0, g, m] for g, m, _ in rows])
     y = np.array([ev for _, _, ev in rows])
@@ -72,12 +96,15 @@ def fit_multiple_regression(comps: list[dict]) -> dict:
     ss_res = float(np.sum((y - y_pred) ** 2))
     ss_tot = float(np.sum((y - y.mean()) ** 2))
     r2 = 1 - ss_res / ss_tot if ss_tot > 0 else None
+    cv_r2, cv_mae = _leave_one_out(x, y, y - y_pred)
 
     return {
         "intercept": float(intercept),
         "growth_coef": float(growth_coef),
         "margin_coef": float(margin_coef),
         "r2": r2,
+        "cv_r2": cv_r2,
+        "cv_mae": cv_mae,
         "n": len(rows),
     }
 

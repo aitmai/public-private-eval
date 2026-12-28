@@ -46,8 +46,9 @@ def print_valuation(company: dict, result: dict) -> None:
         print("Not enough comps with complete data to fit a regression.")
         return
 
+    cv = f", leave-one-out R^2={fit['cv_r2']:.2f}" if fit["cv_r2"] is not None else ""
     print(f"\nComp-set regression: EV/Revenue = {fit['intercept']:.1f} + {fit['growth_coef']:.1f}*growth "
-          f"+ {fit['margin_coef']:.1f}*margin  (R^2={fit['r2']:.2f}, n={fit['n']})")
+          f"+ {fit['margin_coef']:.1f}*margin  (R^2={fit['r2']:.2f}{cv}, n={fit['n']})")
 
     if result["implied_multiple"] is not None:
         print(f"Implied EV/Revenue multiple: {result['implied_multiple']:.1f}x")
