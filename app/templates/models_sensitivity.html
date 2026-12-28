@@ -32,7 +32,7 @@
   <tbody>
   {% for row in result.grid %}
     <tr>
-      <th>{{ '%.0f%%'|format(row[0].growth*100) }} ({{ row[0].years if row[0].years is not none else '—' }}y)</th>
+      <th>{{ '%.0f%%'|format(row[0].growth*100) }} ({{ '%.1f'|format(row[0].years) if row[0].years is not none else '—' }}y)</th>
       {% for cell in row %}
         <td class="num">{{ '%.0f%%'|format(cell.irr*100) if cell.irr is not none else '—' }}</td>
       {% endfor %}

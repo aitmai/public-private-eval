@@ -68,6 +68,15 @@ def curve_growth_at(fit: dict, revenue: float) -> float | None:
     return fit["a"] + fit["b"] * math.log10(revenue)
 
 
+def _years_to_reach(target: float, year: int, previous_revenue: float, revenue: float) -> float:
+    """When `target` was crossed during `year`, as a fraction of years.
+
+    Revenue compounds at a constant rate within a projected year, so the
+    crossing point is found on a log scale rather than a straight line.
+    """
+    return year - 1 + math.log(target / previous_revenue) / math.log(revenue / previous_revenue)
+
+
 def project_trajectory(
     start_revenue: float,
     start_growth: float,
@@ -88,6 +97,10 @@ def project_trajectory(
     ai_accel > 0 boosts growth at every revenue level relative to baseline --
     a transparent, user-set scenario assumption, not something derived from
     data (see Conventions: no fabricated figures). Pass 0.0 for baseline.
+
+    years_to_parity is fractional. It is the hold period behind IRR, and
+    rounding it up to a whole year understates IRR by a different amount for
+    every target. It is 0.0 if the company is already at the target.
     """
     curve_growth_at_start = curve_growth_at(fit, start_revenue)
     offset = (start_growth - curve_growth_at_start) if curve_growth_at_start is not None else 0.0
@@ -95,9 +108,10 @@ def project_trajectory(
     revenue = start_revenue
     growth = start_growth
     path = [(0, revenue, growth)]
-    years_to_parity = None
+    years_to_parity = 0.0 if start_revenue >= target_revenue else None
 
     for year in range(1, max_years + 1):
+        previous_revenue = revenue
         revenue = revenue * (1 + growth)
         curve_g = curve_growth_at(fit, revenue)
         if curve_g is None:
@@ -106,7 +120,7 @@ def project_trajectory(
             growth = max((curve_g + offset) * (1 + ai_accel), MIN_GROWTH_FLOOR)
         path.append((year, revenue, growth))
         if years_to_parity is None and revenue >= target_revenue:
-            years_to_parity = year
+            years_to_parity = _years_to_reach(target_revenue, year, previous_revenue, revenue)
 
     # Two distinct extrapolation risks: projecting *up* past the highest
     # revenue any comp actually showed, and starting *down* below the lowest
