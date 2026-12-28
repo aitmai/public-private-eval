@@ -17,7 +17,7 @@
   <p>Not enough comps with complete data to fit a regression ({{ result.fit.n }} usable comp(s)).</p>
 {% else %}
   <img src="/companies/{{ name }}/regression-chart.png?universe={{ universe }}" alt="growth-adjusted multiple chart" style="max-width:100%">
-  <p class="muted">EV/Revenue = {{ '%.1f'|format(result.fit.intercept) }} + {{ '%.1f'|format(result.fit.growth_coef) }}·growth + {{ '%.1f'|format(result.fit.margin_coef) }}·margin (R²={{ '%.2f'|format(result.fit.r2) }}, n={{ result.fit.n }})</p>
+  <p class="muted">EV/Revenue = {{ '%.1f'|format(result.fit.intercept) }} + {{ '%.1f'|format(result.fit.growth_coef) }}·growth + {{ '%.1f'|format(result.fit.margin_coef) }}·margin (R²={{ '%.2f'|format(result.fit.r2) }}{% if result.fit.cv_r2 is not none %}, leave-one-out R²={{ '%.2f'|format(result.fit.cv_r2) }}{% endif %}, n={{ result.fit.n }})</p>
   {% if result.implied_multiple is not none %}<p>Implied EV/Revenue multiple: <strong>{{ '%.1f'|format(result.implied_multiple) }}x</strong></p>{% endif %}
   {% if result.implied_valuation_low is not none %}
     <p>Implied valuation range (after {{ '%.0f'|format(result.discount_band[0]*100) }}–{{ '%.0f'|format(result.discount_band[1]*100) }}% private-market discount):
